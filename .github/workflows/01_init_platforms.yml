@@ -1,0 +1,31 @@
+name: "01 - Init Android & Windows Folders"
+
+on:
+  workflow_dispatch: # አንተ "Run workflow" ስትል ብቻ የሚነሳ
+
+permissions:
+  contents: write # ፎልደሮቹን ፈጥሮ ወደ Repo-ው Push እንዲያደርግ ፍቃድ
+
+jobs:
+  init_platforms:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+
+      - name: Generate Android and Windows Folders
+        run: |
+          flutter create . --platforms=android,windows --project-name virtual_office
+
+      - name: Commit and Push Platform Folders
+        run: |
+          git config --local user.email "action@github.com"
+          git config --local user.name "GitHub Action"
+          git add android windows
+          git diff --staged --quiet || git commit -m "chore: generate android and windows platform folders"
+          git push
