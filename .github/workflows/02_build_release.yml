@@ -1,0 +1,124 @@
+name: "02 - Build 3 APKs & Windows Desktop"
+
+on:
+  workflow_dispatch: # አንተ ስትፈልግ ብቻ የሚሰራ
+    inputs:
+      target:
+        description: 'ምን Build ይደረግ?'
+        required: true
+        default: 'all'
+        type: choice
+        options:
+          - all
+          - android_only
+          - windows_only
+
+permissions:
+  contents: write # GitHub Release ለመፍጠር እና ፋይሎቹን ለመጫን
+
+jobs:
+  # --- 1. ለ Android 3 APK ፋይሎችን Build የሚያደርግ ---
+  build_android:
+    if: ${{ inputs.target == 'all' || inputs.target == 'android_only' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Ensure Android Folder Exists
+        run: |
+          if [ ! -d "android" ]; then
+            flutter create . --platforms=android --project-name virtual_office
+          fi
+
+      - name: Get Packages
+        run: flutter pub get
+
+      - name: Build 3 Split APKs
+        run: flutter build apk --release --split-per-abi
+
+      - name: Upload 3 APKs as Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-3-apks
+          path: build/app/outputs/flutter-apk/*.apk
+
+  # --- 2. ለ Windows Desktop (.exe) Build የሚያደርግ ---
+  build_windows:
+    if: ${{ inputs.target == 'all' || inputs.target == 'windows_only' }}
+    runs-on: windows-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Ensure Windows Folder Exists
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "windows")) {
+            flutter create . --platforms=windows --project-name virtual_office
+          }
+
+      - name: Get Packages
+        run: flutter pub get
+
+      - name: Build Windows Release (.exe)
+        run: flutter build windows --release
+
+      - name: Package Windows App (.zip with .exe)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist
+          if (Test-Path "build/windows/x64/runner/Release") {
+            Compress-Archive -Path "build/windows/x64/runner/Release/*" -DestinationPath "dist/VirtualOffice-Windows-Desktop.zip"
+          } else {
+            Compress-Archive -Path "build/windows/runner/Release/*" -DestinationPath "dist/VirtualOffice-Windows-Desktop.zip"
+          }
+
+      - name: Upload Windows Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-desktop
+          path: dist/VirtualOffice-Windows-Desktop.zip
+
+  # --- 3. ሁሉንም ፋይሎች ሰብስቦ GitHub Release ላይ የሚያቀርብ ---
+  publish_release:
+    needs: [build_android, build_windows]
+    if: ${{ always() && (needs.build_android.result == 'success' || needs.build_windows.result == 'success') }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download Built Files
+        uses: actions/download-artifact@v4
+        with:
+          path: release_files
+          merge-multiple: true
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: "v1.0.${{ github.run_number }}"
+          name: "Virtual Office Build #${{ github.run_number }}"
+          body: |
+            የተዘጋጁ ፋይሎች (የምትፈልገውን መርጠህ አውርድ)፦
+            - **Android (3 APKs):** `arm64-v8a`, `armeabi-v7a`, `x86_64`
+            - **Windows Desktop:** `VirtualOffice-Windows-Desktop.zip` (ውስጡ `.exe` ይዟል)
+          files: |
+            release_files/*.apk
+            release_files/*.zip
