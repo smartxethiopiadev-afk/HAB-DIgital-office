@@ -1,0 +1,85 @@
+import 'dart:io';
+import '../../core/network/github_http_client.dart';
+import '../datasources/github_actions_api.dart';
+import '../datasources/github_file_api.dart';
+import '../datasources/github_tree_api.dart';
+import '../models/file_content_model.dart';
+import '../models/file_node_model.dart';
+import '../models/release_asset_model.dart';
+import '../models/repo_config_model.dart';
+import '../models/workflow_run_model.dart';
+
+class OfficeRepository {
+  final RepoConfigModel config;
+  late final GithubTreeApi _treeApi;
+  late final GithubFileApi _fileApi;
+  late final GithubActionsApi _actionsApi;
+
+  OfficeRepository({
+    required String token,
+    required this.config,
+  }) {
+    final client = GithubHttpClient(token: token);
+    _treeApi = GithubTreeApi(client);
+    _fileApi = GithubFileApi(client);
+    _actionsApi = GithubActionsApi(client, token);
+  }
+
+  Future<List<FileNodeModel>> getProjectFiles() {
+    return _treeApi.fetchFileTree(
+      owner: config.owner,
+      repo: config.repo,
+      branch: config.branch,
+    );
+  }
+
+  Future<FileContentModel> openFile(String path) {
+    return _fileApi.readFile(
+      owner: config.owner,
+      repo: config.repo,
+      branch: config.branch,
+      path: path,
+    );
+  }
+
+  Future<String> saveAndPushFile({
+    required String path,
+    required String content,
+    required String commitMessage,
+    String? sha,
+  }) {
+    return _fileApi.pushFile(
+      owner: config.owner,
+      repo: config.repo,
+      branch: config.branch,
+      path: path,
+      newContent: content,
+      commitMessage: commitMessage,
+      existingSha: sha,
+    );
+  }
+
+  Future<List<WorkflowRunModel>> getBuildRuns() {
+    return _actionsApi.fetchRuns(owner: config.owner, repo: config.repo);
+  }
+
+  Future<void> startBuild(String target) {
+    return _actionsApi.triggerBuild(
+      owner: config.owner,
+      repo: config.repo,
+      branch: config.branch,
+      target: target,
+    );
+  }
+
+  Future<List<ReleaseModel>> getReleases() {
+    return _actionsApi.fetchReleases(owner: config.owner, repo: config.repo);
+  }
+
+  Future<File> downloadReleaseAsset({
+    required ReleaseAssetModel asset,
+    required void Function(double progress) onProgress,
+  }) {
+    return _actionsApi.downloadAsset(asset: asset, onProgress: onProgress);
+  }
+}
