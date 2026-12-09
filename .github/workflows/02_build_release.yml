@@ -37,11 +37,30 @@ jobs:
           channel: 'stable'
           cache: true
 
-      - name: Ensure Android Folder Exists
+      - name: Ensure Android Folder Exists (Without Overwriting Code)
         run: |
           if [ ! -d "android" ]; then
+            cp lib/main.dart /tmp/main.dart.bak
+            cp pubspec.yaml /tmp/pubspec.yaml.bak
             flutter create . --platforms=android --project-name virtual_office
+            cp /tmp/main.dart.bak lib/main.dart
+            cp /tmp/pubspec.yaml.bak pubspec.yaml
           fi
+
+      - name: Ensure Android Permissions (Internet & APK Install)
+        run: |
+          python3 -c '
+          p = "android/app/src/main/AndroidManifest.xml"
+          txt = open(p).read()
+          perms = ""
+          if "android.permission.INTERNET" not in txt:
+              perms += "    <uses-permission android:name=\"android.permission.INTERNET\"/>\n"
+          if "android.permission.REQUEST_INSTALL_PACKAGES" not in txt:
+              perms += "    <uses-permission android:name=\"android.permission.REQUEST_INSTALL_PACKAGES\"/>\n"
+          if perms:
+              txt = txt.replace("<application", perms + "    <application", 1)
+              open(p, "w").write(txt)
+          '
 
       - name: Get Packages
         run: flutter pub get
@@ -69,11 +88,15 @@ jobs:
           channel: 'stable'
           cache: true
 
-      - name: Ensure Windows Folder Exists
+      - name: Ensure Windows Folder Exists (Without Overwriting Code)
         shell: pwsh
         run: |
           if (-not (Test-Path "windows")) {
+            Copy-Item lib/main.dart $env:TEMP\main.dart.bak
+            Copy-Item pubspec.yaml $env:TEMP\pubspec.yaml.bak
             flutter create . --platforms=windows --project-name virtual_office
+            Copy-Item $env:TEMP\main.dart.bak lib/main.dart -Force
+            Copy-Item $env:TEMP\pubspec.yaml.bak pubspec.yaml -Force
           }
 
       - name: Get Packages
