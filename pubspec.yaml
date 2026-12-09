@@ -1,8 +1,7 @@
 name: virtual_office
-description: "A personal VS Code-style Virtual Office for Mobile and Desktop built with Flutter."
+description: "VS Code-style Virtual Office IDE for Mobile and Desktop."
 publish_to: 'none'
-
-version: 1.0.0+1
+version: 2.0.0+1
 
 environment:
   sdk: '>=3.2.0 <4.0.0'
@@ -10,27 +9,15 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-
-  # --- UI & Icons ---
   cupertino_icons: ^1.0.8
-
-  # --- State Management (የአፑን መረጃዎች በንጽህና ለመቆጣጠር) ---
   provider: ^6.1.2
-
-  # --- Networking (ከ GitHub API ጋር ለመገናኘት) ---
   http: ^1.2.2
-
-  # --- VS Code Style Code Editor (ኮድ መጻፊያ እና ቀለም መቀያየሪያ) ---
   flutter_code_editor: ^0.3.2
   highlight: ^0.7.0
   flutter_highlight: ^0.7.0
-
-  # --- Security (PIN እና GitHub Token-ን በሚስጥር ለመጠበቅ) ---
   flutter_secure_storage: ^9.2.2
   crypto: ^3.0.5
   encrypt: ^5.0.3
-
-  # --- File System & APK/EXE Downloader ---
   path_provider: ^2.1.4
   open_filex: ^4.5.0
   archive: ^3.6.1
@@ -39,18 +26,22 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^4.0.0
+  flutter_launcher_icons: ^0.14.1
+
+flutter_launcher_icons:
+  android: "launcher_icon"
+  ios: false
+  image_path: "assets/images/app_logo.png"
+  min_sdk_android: 21
+  adaptive_icon_background: "#1E1E1E"
+  adaptive_icon_foreground: "assets/images/app_logo.png"
+  windows:
+    generate: true
+    image_path: "assets/images/app_logo.png"
+    icon_size: 48
 
 flutter:
   uses-material-design: true
-
-  # ማሳሰቢያ፡ ፎንት ወይም ምስል ሳትጨምር ከታች ያለውን '#' ብታነሳው
-  # GitHub Actions "ፋይሉ አልተገኘም" ብሎ Error ያሳያል።
-  # ፋይሎቹን assets/ ውስጥ ስትጨምር ብቻ '#' ምልክቶቹን አንሳቸው።
-
+  # assets/images/app_logo.png ካስገባህ በኋላ '#' ምልክቶቹን አንሳቸው
   # assets:
-  #   - assets/icons/
-
-  # fonts:
-  #   - family: JetBrainsMono
-  #     fonts:
-  #       - asset: assets/fonts/JetBrainsMono-Regular.ttf
+  #   - assets/images/
